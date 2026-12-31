@@ -66,5 +66,14 @@ beadm list | tail +3 | while read -r line; do
   fi
 done
 
-
-
+# --- image size ---
+# ZFS leaves the old contents in the blocks it frees, and the export would
+# compress and ship them (1.1 of the 3.9 GB of 11.4-gcc-14). Solaris has no
+# `zpool trim`, so fill the free space with zeros once: QEMU runs the build
+# disk with detect-zeroes=unmap, which turns them into holes in the image. dd
+# ends with "No space left on device".
+echo "Clearing the free space of rpool..."
+zfs create -o compression=off -o checksum=off -o recordsize=1M rpool/zero
+dd if=/dev/zero of=/rpool/zero/fill bs=1024k
+zfs destroy -f rpool/zero
+sync
